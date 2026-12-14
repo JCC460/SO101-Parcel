@@ -1,0 +1,8 @@
+*.pt
+*.safetensors
+*.env
+*.pkl
+__pycache__/
+.venv/
+outputs/
+act_white_zone.json
