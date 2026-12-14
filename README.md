@@ -1,12 +1,29 @@
 # SO-ARM101 双臂包裹翻面与推送
 
-Two SO-ARM101 arms handle a parcel in three stages: push in, flip together and push out. The video shows both wrist cameras and the overhead view. This release includes the handoff vision code, offline tests and an earlier teleoperation script. Training data, model weights and the final ACT runtime are excluded.
+Two SO-ARM101 arms handle a parcel in three stages: push in, flip together and push out. The video shows both wrist cameras and the overhead view. This release includes the handoff vision code, offline tests and an earlier teleoperation script. A reconstructed ACT training launcher and offline inference runner are included. Original hardware runtime, data and weights are not included.
 
 右臂将包裹推入交接区，双臂协作翻面，左臂推出包裹。用三路画面观察交接过程，分别训练三项 ACT 模仿学习策略。
 
 [观看三视角演示 · 26 秒](media/demo.mp4) · [下载原视频](https://raw.githubusercontent.com/JCC460/SO101-Parcel/main/media/demo.mp4) · [视觉交接源码](act_handoff_vision.py) · [离线测试](test_handoff.py)
 
 <p align="center"><img width="310" src="media/preview.gif" alt="上方为右腕，中间为全局，下方为左腕的同步视频"></p>
+
+## ACT 训练与离线推理 · 重建版
+
+[训练与推理入口](act/act.py) · [数据维度测试](act/test_act.py)
+
+按 LeRobot 0.4.4 接口整理。push 为右臂推入，flip 为双臂翻面，out 为左臂推出。每个动作使用独立数据目录及模型。脚本检查单臂 6 维或双臂 12 维的状态与动作，以及相机字段和轨迹数量。仅元数据检查经过合成数据测试。以下示例从仓库根目录执行，将路径换为本机数据集和对应检查点。
+
+```bash
+python -m unittest discover -s act
+python -m pip install "lerobot==0.4.4"
+python act/act.py check flip ~/datasets/flip
+python act/act.py train flip ~/datasets/flip --device cuda
+python act/act.py train flip ~/datasets/flip --device cuda --run
+python act/act.py infer flip ~/datasets/flip --checkpoint outputs/flip/checkpoints/last/pretrained_model --frames 30
+```
+
+训练默认仅打印命令，添加 --run 后执行。默认 batch size 4、学习率 1e-5、10,000 步，关闭自动上传。可通过 --repo-id 指定原数据集 ID。离线推理加载模型及预处理、后处理配置，逐帧输出动作预测，切换轨迹时重置策略。该脚本不连接舵机，视频为原项目真机记录，未使用重建版复现。
 
 ## 设备与数据
 
@@ -49,7 +66,7 @@ python publish_frames.py media/demo.mp4 --triptych
 
 - 原项目保留了视觉交接脚本和 [早期主从调试代码](legacy/test_leader_link.py)。后者仅供追溯，包含真实电机操作，不能直接套用其他设备的串口与标定。
 - 本次整理补写了 [视频输入](publish_frames.py)、[检测适配器](parcel_yolo_offline.py) 和测试。预览只显示判定结果，不发送动作指令。
-- 当前公开包不含最终 ACT 训练与真机执行工程、数据集、权重及设备标定文件。视频记录的是原项目真机效果。
+- 当前公开包不含原机最终版 ACT 脚本、数据集、权重及设备标定文件。视频记录的是原项目真机效果。
 
 ## 参考项目
 
